@@ -60,6 +60,7 @@ jobs:
             { "name": "SwiftASN1", "type": "source", "exceptions": [] }
           ]
         }
+      cmake_version: "3.29.6"
 
   macos-tests:
     name: macOS tests
