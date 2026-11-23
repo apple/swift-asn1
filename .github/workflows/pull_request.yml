@@ -65,6 +65,7 @@ jobs:
           ]
         }
       image: "swift:${{ matrix.swift_version }}"
+      cmake_version: "3.29.6"
 
   macos-tests:
     name: macOS tests
