@@ -140,7 +140,8 @@ extension ASN1BitString: Sendable {}
 
 extension ASN1BitString {
     @inlinable
+    @safe
     public func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {
-        return try self.bytes.withUnsafeBytes(body)
+        return try self.bytes._withUnsafeBytesCompat(body)
     }
 }
