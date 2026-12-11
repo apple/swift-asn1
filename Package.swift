@@ -19,7 +19,9 @@ let strictConcurrencyDevelopment = false
 
 let strictConcurrencySettings: [SwiftSetting] = {
     var initialSettings: [SwiftSetting] = [
-        .enableUpcomingFeature("ExistentialAny")
+        .enableUpcomingFeature("ExistentialAny"),
+        .strictMemorySafety(),
+        .treatWarning("StrictMemorySafety", as: .error),
     ]
 
     if strictConcurrencyDevelopment {

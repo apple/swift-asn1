@@ -30,7 +30,7 @@ class ASN1Tests: XCTestCase {
         let spki = try SubjectPublicKeyInfo(derEncoded: result)
 
         XCTAssertEqual(spki.algorithmIdentifier, .ecdsaP256)
-        spki.key.withUnsafeBytes { XCTAssertEqual(Array($0), expectedKeyBytes) }
+        spki.key.withUnsafeBytes { XCTAssertEqual(unsafe Array($0), expectedKeyBytes) }
 
         // For SPKI we should be able to round-trip the serialization.
         var serializer = DER.Serializer()
@@ -54,7 +54,7 @@ class ASN1Tests: XCTestCase {
         let spki = try SubjectPublicKeyInfo(derEncoded: result)
 
         XCTAssertEqual(spki.algorithmIdentifier, .ecdsaP384)
-        spki.key.withUnsafeBytes { XCTAssertEqual(Array($0), expectedKeyBytes) }
+        spki.key.withUnsafeBytes { XCTAssertEqual(unsafe Array($0), expectedKeyBytes) }
 
         // For SPKI we should be able to round-trip the serialization.
         var serializer = DER.Serializer()
@@ -75,7 +75,7 @@ class ASN1Tests: XCTestCase {
         let spki = try SubjectPublicKeyInfo(derEncoded: result)
 
         XCTAssertEqual(spki.algorithmIdentifier, .ecdsaP521)
-        spki.key.withUnsafeBytes { XCTAssertEqual(Array($0), expectedKeyBytes) }
+        spki.key.withUnsafeBytes { XCTAssertEqual(unsafe Array($0), expectedKeyBytes) }
 
         // For SPKI we should be able to round-trip the serialization.
         var serializer = DER.Serializer()
@@ -99,8 +99,8 @@ class ASN1Tests: XCTestCase {
         let pkey = try SEC1PrivateKey(derEncoded: result)
 
         XCTAssertEqual(pkey.algorithm, .ecdsaP256)
-        pkey.privateKey.withUnsafeBytes { XCTAssertEqual(Array($0), privateKeyBytes) }
-        pkey.publicKey!.withUnsafeBytes { XCTAssertEqual(Array($0), publicKeyBytes) }
+        pkey.privateKey.withUnsafeBytes { XCTAssertEqual(unsafe Array($0), privateKeyBytes) }
+        pkey.publicKey!.withUnsafeBytes { XCTAssertEqual(unsafe Array($0), publicKeyBytes) }
 
         // For SEC1 we should be able to round-trip the serialization.
         var serializer = DER.Serializer()
@@ -124,8 +124,8 @@ class ASN1Tests: XCTestCase {
         let pkey = try SEC1PrivateKey(derEncoded: result)
 
         XCTAssertEqual(pkey.algorithm, .ecdsaP384)
-        pkey.privateKey.withUnsafeBytes { XCTAssertEqual(Array($0), privateKeyBytes) }
-        pkey.publicKey!.withUnsafeBytes { XCTAssertEqual(Array($0), publicKeyBytes) }
+        pkey.privateKey.withUnsafeBytes { XCTAssertEqual(unsafe Array($0), privateKeyBytes) }
+        pkey.publicKey!.withUnsafeBytes { XCTAssertEqual(unsafe Array($0), publicKeyBytes) }
 
         // For SEC1 we should be able to round-trip the serialization.
         var serializer = DER.Serializer()
@@ -150,8 +150,8 @@ class ASN1Tests: XCTestCase {
         let pkey = try SEC1PrivateKey(derEncoded: result)
 
         XCTAssertEqual(pkey.algorithm, .ecdsaP521)
-        pkey.privateKey.withUnsafeBytes { XCTAssertEqual(Array($0), privateKeyBytes) }
-        pkey.publicKey!.withUnsafeBytes { XCTAssertEqual(Array($0), publicKeyBytes) }
+        pkey.privateKey.withUnsafeBytes { XCTAssertEqual(unsafe Array($0), privateKeyBytes) }
+        pkey.publicKey!.withUnsafeBytes { XCTAssertEqual(unsafe Array($0), publicKeyBytes) }
 
         // For SEC1 we should be able to round-trip the serialization.
         var serializer = DER.Serializer()
@@ -176,8 +176,8 @@ class ASN1Tests: XCTestCase {
 
         XCTAssertEqual(pkey.algorithm, .ecdsaP256)
         XCTAssertNil(pkey.privateKey.algorithm)  // OpenSSL nils this out for some reason
-        pkey.privateKey.privateKey.withUnsafeBytes { XCTAssertEqual(Array($0), privateKeyBytes) }
-        pkey.privateKey.publicKey!.withUnsafeBytes { XCTAssertEqual(Array($0), publicKeyBytes) }
+        pkey.privateKey.privateKey.withUnsafeBytes { XCTAssertEqual(unsafe Array($0), privateKeyBytes) }
+        pkey.privateKey.publicKey!.withUnsafeBytes { XCTAssertEqual(unsafe Array($0), publicKeyBytes) }
 
         // For PKCS8 we should be able to round-trip the serialization.
         var serializer = DER.Serializer()
@@ -202,8 +202,8 @@ class ASN1Tests: XCTestCase {
 
         XCTAssertEqual(pkey.algorithm, .ecdsaP384)
         XCTAssertNil(pkey.privateKey.algorithm)  // OpenSSL nils this out for some reason
-        pkey.privateKey.privateKey.withUnsafeBytes { XCTAssertEqual(Array($0), privateKeyBytes) }
-        pkey.privateKey.publicKey!.withUnsafeBytes { XCTAssertEqual(Array($0), publicKeyBytes) }
+        pkey.privateKey.privateKey.withUnsafeBytes { XCTAssertEqual(unsafe Array($0), privateKeyBytes) }
+        pkey.privateKey.publicKey!.withUnsafeBytes { XCTAssertEqual(unsafe Array($0), publicKeyBytes) }
 
         // For PKCS8 we should be able to round-trip the serialization.
         var serializer = DER.Serializer()
@@ -229,8 +229,8 @@ class ASN1Tests: XCTestCase {
 
         XCTAssertEqual(pkey.algorithm, .ecdsaP521)
         XCTAssertNil(pkey.privateKey.algorithm)  // OpenSSL nils this out for some reason
-        pkey.privateKey.privateKey.withUnsafeBytes { XCTAssertEqual(Array($0), privateKeyBytes) }
-        pkey.privateKey.publicKey!.withUnsafeBytes { XCTAssertEqual(Array($0), publicKeyBytes) }
+        pkey.privateKey.privateKey.withUnsafeBytes { XCTAssertEqual(unsafe Array($0), privateKeyBytes) }
+        pkey.privateKey.publicKey!.withUnsafeBytes { XCTAssertEqual(unsafe Array($0), publicKeyBytes) }
 
         // For PKCS8 we should be able to round-trip the serialization.
         var serializer = DER.Serializer()

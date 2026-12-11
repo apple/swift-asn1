@@ -58,8 +58,9 @@ public struct ASN1UTF8String: DERImplicitlyTaggable, BERImplicitlyTaggable, Hash
     }
 
     @inlinable
+    @safe
     public func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {
-        return try self.bytes.withUnsafeBytes(body)
+        return try self.bytes._withUnsafeBytesCompat(body)
     }
 }
 
@@ -105,8 +106,9 @@ public struct ASN1TeletexString: DERImplicitlyTaggable, BERImplicitlyTaggable, H
     }
 
     @inlinable
+    @safe
     public func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {
-        return try self.bytes.withUnsafeBytes(body)
+        return try self.bytes._withUnsafeBytesCompat(body)
     }
 }
 
@@ -180,8 +182,9 @@ public struct ASN1PrintableString: DERImplicitlyTaggable, BERImplicitlyTaggable,
     }
 
     @inlinable
+    @safe
     public func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {
-        return try self.bytes.withUnsafeBytes(body)
+        return try self.bytes._withUnsafeBytesCompat(body)
     }
 
     @inlinable
@@ -274,8 +277,9 @@ public struct ASN1VisibleString: DERImplicitlyTaggable, BERImplicitlyTaggable, H
     }
 
     @inlinable
+    @safe
     public func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {
-        return try self.bytes.withUnsafeBytes(body)
+        return try self.bytes._withUnsafeBytesCompat(body)
     }
 
     @inlinable
@@ -329,8 +333,9 @@ public struct ASN1UniversalString: DERImplicitlyTaggable, BERImplicitlyTaggable,
     }
 
     @inlinable
+    @safe
     public func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {
-        return try self.bytes.withUnsafeBytes(body)
+        return try self.bytes._withUnsafeBytesCompat(body)
     }
 }
 
@@ -388,8 +393,9 @@ public struct ASN1BMPString: DERImplicitlyTaggable, BERImplicitlyTaggable, Hasha
     }
 
     @inlinable
+    @safe
     public func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {
-        return try self.bytes.withUnsafeBytes(body)
+        return try self.bytes._withUnsafeBytesCompat(body)
     }
 }
 
@@ -463,8 +469,9 @@ public struct ASN1IA5String: DERImplicitlyTaggable, BERImplicitlyTaggable, Hasha
     }
 
     @inlinable
+    @safe
     public func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {
-        return try self.bytes.withUnsafeBytes(body)
+        return try self.bytes._withUnsafeBytesCompat(body)
     }
 
     @inlinable

@@ -445,6 +445,19 @@ extension ArraySlice where Element == UInt8 {
         self.count >= 2 && self[self.startIndex] == 0x00 && self[self.startIndex + 1] == 0x00
     }
 
+    // The standard library only marks `ArraySlice.withUnsafeBytes` as `@safe` from Swift 6.4, so under
+    // strict memory safety forwarding to it requires `unsafe` on earlier compilers, while on newer ones
+    // that `unsafe` is diagnosed as unnecessary. Remove this once Swift 6.3 is no longer supported.
+    @inlinable
+    @safe
+    func _withUnsafeBytesCompat<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {
+        #if compiler(>=6.4)
+        return try self.withUnsafeBytes(body)
+        #else
+        return try unsafe self.withUnsafeBytes(body)
+        #endif
+    }
+
     @inlinable
     mutating func _readASN1Length(_ minimalEncoding: Bool) throws -> ASN1Length? {
         guard let firstByte = self.popFirst() else {

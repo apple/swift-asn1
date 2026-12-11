@@ -106,7 +106,8 @@ extension ASN1OctetString: Sendable {}
 
 extension ASN1OctetString {
     @inlinable
+    @safe
     public func withUnsafeBytes<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {
-        return try self.bytes.withUnsafeBytes(body)
+        return try self.bytes._withUnsafeBytesCompat(body)
     }
 }
