@@ -1,4 +1,4 @@
-// swift-tools-version:6.1
+// swift-tools-version:6.2
 //===----------------------------------------------------------------------===//
 //
 // This source file is part of the SwiftASN1 open source project
@@ -14,7 +14,6 @@
 //===----------------------------------------------------------------------===//
 
 import PackageDescription
-import class Foundation.ProcessInfo
 
 let strictConcurrencyDevelopment = false
 
