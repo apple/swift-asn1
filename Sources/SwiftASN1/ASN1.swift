@@ -449,6 +449,7 @@ extension ArraySlice where Element == UInt8 {
     // strict memory safety forwarding to it requires `unsafe` on earlier compilers, while on newer ones
     // that `unsafe` is diagnosed as unnecessary. Remove this once Swift 6.3 is no longer supported.
     @inlinable
+    @inline(always)
     @safe
     func _withUnsafeBytesCompat<R>(_ body: (UnsafeRawBufferPointer) throws -> R) rethrows -> R {
         #if compiler(>=6.4)
