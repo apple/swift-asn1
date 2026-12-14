@@ -36,7 +36,7 @@ final class ASN1StringTests: XCTestCase {
 
     func testUTF8StringContiguousBytes() throws {
         let string = ASN1UTF8String(contentBytes: [1, 2, 3, 4])
-        string.withUnsafeBytes { XCTAssertTrue($0.elementsEqual([1, 2, 3, 4])) }
+        string.withUnsafeBytes { XCTAssertTrue(unsafe $0.elementsEqual([1, 2, 3, 4])) }
     }
 
     func testTeletexStringEncoding() throws {
@@ -52,7 +52,7 @@ final class ASN1StringTests: XCTestCase {
 
     func testTeletexStringContiguousBytes() throws {
         let string = ASN1TeletexString(contentBytes: [1, 2, 3, 4])
-        string.withUnsafeBytes { XCTAssertTrue($0.elementsEqual([1, 2, 3, 4])) }
+        string.withUnsafeBytes { XCTAssertTrue(unsafe $0.elementsEqual([1, 2, 3, 4])) }
     }
 
     func testPrintableStringEncoding() throws {
@@ -68,7 +68,7 @@ final class ASN1StringTests: XCTestCase {
 
     func testPrintableStringContiguousBytes() throws {
         let string = try ASN1PrintableString(contentBytes: [0x54, 0x65, 0x73, 0x74])
-        string.withUnsafeBytes { XCTAssertTrue($0.elementsEqual([0x54, 0x65, 0x73, 0x74])) }
+        string.withUnsafeBytes { XCTAssertTrue(unsafe $0.elementsEqual([0x54, 0x65, 0x73, 0x74])) }
     }
 
     func testVisibleStringEncoding() throws {
@@ -84,7 +84,7 @@ final class ASN1StringTests: XCTestCase {
 
     func testVisibleStringContiguousBytes() throws {
         let string = try ASN1VisibleString(contentBytes: [0x20, 0x30, 0x7a, 0x7e])
-        string.withUnsafeBytes { XCTAssertTrue($0.elementsEqual([0x20, 0x30, 0x7a, 0x7e])) }
+        string.withUnsafeBytes { XCTAssertTrue(unsafe $0.elementsEqual([0x20, 0x30, 0x7a, 0x7e])) }
     }
 
     func testUniversalStringEncoding() throws {
@@ -100,7 +100,7 @@ final class ASN1StringTests: XCTestCase {
 
     func testUniversalStringContiguousBytes() throws {
         let string = ASN1UniversalString(contentBytes: [1, 2, 3, 4])
-        string.withUnsafeBytes { XCTAssertTrue($0.elementsEqual([1, 2, 3, 4])) }
+        string.withUnsafeBytes { XCTAssertTrue(unsafe $0.elementsEqual([1, 2, 3, 4])) }
     }
 
     func testBMPStringEncoding() throws {
@@ -116,7 +116,7 @@ final class ASN1StringTests: XCTestCase {
 
     func testBMPStringContiguousBytes() throws {
         let string = ASN1BMPString(contentBytes: [1, 2, 3, 4])
-        string.withUnsafeBytes { XCTAssertTrue($0.elementsEqual([1, 2, 3, 4])) }
+        string.withUnsafeBytes { XCTAssertTrue(unsafe $0.elementsEqual([1, 2, 3, 4])) }
     }
 
     func testBMPStringStringLiteral() throws {
