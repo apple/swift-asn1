@@ -1,6 +1,5 @@
 {
-  "mallocCountTotal" : 565,
+  "mallocCountTotal" : 557,
   "readSyscalls" : 0,
   "writeSyscalls" : 0
 }
-

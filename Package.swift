@@ -21,8 +21,14 @@ let strictConcurrencySettings: [SwiftSetting] = {
     var initialSettings: [SwiftSetting] = [
         .enableUpcomingFeature("ExistentialAny"),
         .strictMemorySafety(),
-        .treatWarning("StrictMemorySafety", as: .error),
     ]
+
+    // Before Swift 6.4, the Swift Build backend used by `xcodebuild` keeps this setting when it
+    // builds SwiftASN1 as a dependency and also passes `-suppress-warnings`, a combination the
+    // compiler rejects.
+    #if compiler(>=6.4)
+    initialSettings.append(.treatWarning("StrictMemorySafety", as: .error))
+    #endif
 
     if strictConcurrencyDevelopment {
         // -warnings-as-errors here is a workaround so that IDE-based development can
