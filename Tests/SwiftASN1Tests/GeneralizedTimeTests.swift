@@ -775,38 +775,32 @@ final class GeneralizedTimeTests: XCTestCase {
     }
 
     func testRawFractionalSecondsMustBeDigits() throws {
-        func mustFail(_ rawFractionalSeconds: [UInt8]) {
-            XCTAssertThrowsError(
-                try GeneralizedTime(
-                    year: 2000,
-                    month: 1,
-                    day: 1,
-                    hours: 0,
-                    minutes: 0,
-                    seconds: 0,
-                    rawFractionalSeconds: rawFractionalSeconds[...]
-                )
+        func makeTime(_ rawFractionalSeconds: [UInt8]) throws -> GeneralizedTime {
+            try GeneralizedTime(
+                year: 2000,
+                month: 1,
+                day: 1,
+                hours: 0,
+                minutes: 0,
+                seconds: 0,
+                rawFractionalSeconds: rawFractionalSeconds[...]
             )
         }
 
-        // `Double(String)` would accept these, but they are not valid GeneralizedTime fractions.
-        mustFail(Array("4\u{0}junk".utf8))
-        mustFail(Array("1e-5".utf8))
-        mustFail(Array("5E-1".utf8))
-        mustFail(Array(" 5".utf8))
-        mustFail(Array("+5".utf8))
-        mustFail(Array("1.5".utf8))
+        let digits = UInt8(ascii: "0")...UInt8(ascii: "9")
 
-        let time = try GeneralizedTime(
-            year: 2000,
-            month: 1,
-            day: 1,
-            hours: 0,
-            minutes: 0,
-            seconds: 0,
-            rawFractionalSeconds: Array("25".utf8)[...]
-        )
-        XCTAssertEqual(time.fractionalSeconds, 0.25)
+        for byte in (UInt8(0)...UInt8(255)) where !digits.contains(byte) {
+            XCTAssertThrowsError(try makeTime([UInt8(ascii: "0"), UInt8(ascii: "1"), byte, UInt8(ascii: "1")])) {
+                error in
+                XCTAssertEqual((error as? ASN1Error)?.code, .invalidASN1Object, "byte \(byte)")
+            }
+        }
+
+        for byte in digits {
+            let time = try makeTime([byte, UInt8(ascii: "1")])
+            let expected = Double(Int(byte - UInt8(ascii: "0")) * 10 + 1) / 100
+            XCTAssertEqual(time.fractionalSeconds, expected, "byte \(byte)")
+        }
     }
 
     func testTruncatedRepresentationsRejected() throws {
