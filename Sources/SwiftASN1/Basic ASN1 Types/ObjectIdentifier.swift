@@ -102,8 +102,7 @@ public struct ASN1ObjectIdentifier: DERImplicitlyTaggable, BERImplicitlyTaggable
             }
         }
 
-        // Now we need to expand the subcomponents out. This means we need to undo the step above. We can do this by
-        // taking the quotient and remainder when dividing by 40.
+        // Expand the first subidentifier back into the first two components.
         var oidComponents = [UInt]()
         oidComponents.reserveCapacity(subcomponents.count + 1)
 
@@ -115,7 +114,9 @@ public struct ASN1ObjectIdentifier: DERImplicitlyTaggable, BERImplicitlyTaggable
             )
         }
 
-        let (firstSubcomponent, secondSubcomponent) = firstEncodedSubcomponent.quotientAndRemainder(dividingBy: 40)
+        // Every value from 80 onwards belongs to arc 2, whose second component can exceed 39.
+        let firstSubcomponent = min(firstEncodedSubcomponent / 40, 2)
+        let secondSubcomponent = firstEncodedSubcomponent - firstSubcomponent * 40
         oidComponents.append(firstSubcomponent)
         oidComponents.append(secondSubcomponent)
         oidComponents.append(contentsOf: subcomponentSlice)
@@ -145,23 +146,52 @@ extension ASN1ObjectIdentifier: Hashable {}
 extension ASN1ObjectIdentifier: Sendable {}
 
 extension ASN1ObjectIdentifier {
-    /// Initializes ``ASN1ObjectIdentifier`` from its OID components
-    /// - Parameter elements: The OID components
+    /// Initializes ``ASN1ObjectIdentifier`` from its OID components.
+    ///
+    /// The first component must be 0, 1, or 2. For 0 and 1, the second component must be less than 40.
+    ///
+    /// - Parameter elements: The OID components.
+    /// - Throws: An ``ASN1Error`` if there are fewer than two components, the components are invalid,
+    ///   or a subidentifier is too large to decode.
     @inlinable
     public init(elements: some Collection<UInt>) throws {
+        try self.init(elements: elements, parse: { $0 })
+    }
+
+    // Parse components on demand so the dotted representation needs no intermediate array of UInts.
+    @inlinable
+    init<Component>(elements: some Collection<Component>, parse: (Component) throws -> UInt) throws {
         var bytes = [UInt8]()
         var iterator = elements.makeIterator()
 
-        guard let firstComponent = iterator.next(), let secondComponent = iterator.next() else {
+        guard let firstComponent = try iterator.next().map(parse),
+            let secondComponent = try iterator.next().map(parse)
+        else {
             throw ASN1Error.tooFewOIDComponents(
                 reason: "Invalid number of OID components: must be at least two!"
             )
         }
 
-        let serializedFirstComponent = (firstComponent * 40) + secondComponent
-        ASN1ObjectIdentifier._writeOIDSubidentifier(serializedFirstComponent, into: &bytes)
+        guard firstComponent <= 2 else {
+            throw ASN1Error.invalidASN1Object(reason: "First OID component must be 0, 1, or 2")
+        }
+        guard firstComponent == 2 || secondComponent < 40 else {
+            throw ASN1Error.invalidASN1Object(reason: "Second OID component must be less than 40 for arcs 0 and 1")
+        }
 
-        while let component = iterator.next() {
+        // UInt(sevenBitBigEndianBytes:) only accepts complete groups of seven bits.
+        // Check the combined subidentifier before adding to avoid overflowing UInt.
+        let maxSubidentifier = UInt.max >> (UInt.bitWidth % 7)
+        let offset = firstComponent * 40
+        guard secondComponent <= maxSubidentifier - offset else {
+            throw ASN1Error.invalidASN1Object(reason: "First OID subidentifier is too large to decode")
+        }
+        ASN1ObjectIdentifier._writeOIDSubidentifier(offset + secondComponent, into: &bytes)
+
+        while let component = try iterator.next().map(parse) {
+            guard component <= maxSubidentifier else {
+                throw ASN1Error.invalidASN1Object(reason: "OID subidentifier is too large to decode")
+            }
             ASN1ObjectIdentifier._writeOIDSubidentifier(component, into: &bytes)
         }
         self.bytes = bytes[...]
@@ -185,14 +215,12 @@ extension ASN1ObjectIdentifier: ExpressibleByStringLiteral {
             omittingEmptySubsequences: false
         )
 
-        try self.init(
-            elements: octetArray.lazy.map { octet in
-                guard let uintOctet = UInt(Substring(octet)) else {
-                    throw ASN1Error.invalidStringRepresentation(reason: "Invalid octet in OID")
-                }
-                return uintOctet
+        try self.init(elements: octetArray) { octet in
+            guard let component = UInt(Substring(octet)) else {
+                throw ASN1Error.invalidStringRepresentation(reason: "Invalid octet in OID")
             }
-        )
+            return component
+        }
     }
 
     /// Initializes an instance from a `String` containing the dot represented OID
