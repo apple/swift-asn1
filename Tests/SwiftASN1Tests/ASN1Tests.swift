@@ -1260,36 +1260,62 @@ class ASN1Tests: XCTestCase {
         }
 
         XCTAssertThrowsError(try ASN1ObjectIdentifier(dotRepresentation: "25")) { error in
-            XCTAssertEqual((error as? ASN1Error)?.code, .invalidStringRepresentation)
+            XCTAssertEqual((error as? ASN1Error)?.code, .tooFewOIDComponents)
         }
     }
 
-    func testOIDFailableStringInitializer() {
-        // Happy paths return a non-nil value equal to the array-literal form.
-        XCTAssertEqual(
-            ASN1ObjectIdentifier(validating: "1.2.865.11241.3"),
-            [1, 2, 865, 11241, 3] as ASN1ObjectIdentifier
-        )
-        XCTAssertEqual(
-            ASN1ObjectIdentifier(validating: "2.5.4.41"),
-            [2, 5, 4, 41] as ASN1ObjectIdentifier
-        )
+    func testOIDComponentRoundTrips() throws {
+        // The decoder accepts only whole groups of seven bits (63 bits on 64-bit platforms, 28 on 32-bit).
+        let maxSubidentifier = UInt.max >> (UInt.bitWidth % 7)
+        let valid: [[UInt]] = [
+            [0, 0], [0, 39], [1, 39], [2, 0], [2, 40],
+            [2, maxSubidentifier - 80], [1, 2, maxSubidentifier],
+        ]
+        for elements in valid {
+            let string = elements.map { String($0) }.joined(separator: ".")
+            let substring = "oid:\(string)".dropFirst(4)
+            let oid = try ASN1ObjectIdentifier(elements: elements)
+            XCTAssertEqual(oid.oidComponents, elements)
+            XCTAssertEqual(oid.description, string)
+            XCTAssertEqual(try ASN1ObjectIdentifier(dotRepresentation: string), oid)
+            XCTAssertEqual(try ASN1ObjectIdentifier(dotRepresentation: substring), oid)
+        }
+    }
 
-        // Malformed strings.
-        XCTAssertNil(ASN1ObjectIdentifier(validating: ""))
-        XCTAssertNil(ASN1ObjectIdentifier(validating: "25"))
-        XCTAssertNil(ASN1ObjectIdentifier(validating: "1..2.3"))
-        XCTAssertNil(ASN1ObjectIdentifier(validating: "1.2.<bogus>"))
+    func testOIDInvalidComponents() {
+        let maxSubidentifier = UInt.max >> (UInt.bitWidth % 7)
+        let invalid: [[UInt]] = [
+            [3, 0], [UInt.max, 0], [0, 40], [1, 40],
+            // The first subidentifier is 80 plus the second arc when the first arc is 2.
+            [2, maxSubidentifier - 79], [1, 2, maxSubidentifier + 1],
+            [2, UInt.max - 80], [2, UInt.max - 79], [2, UInt.max],
+        ]
+        for elements in invalid {
+            let string = elements.map { String($0) }.joined(separator: ".")
+            XCTAssertThrowsError(try ASN1ObjectIdentifier(elements: elements), string) { error in
+                XCTAssertEqual((error as? ASN1Error)?.code, .invalidASN1Object, string)
+            }
+            self.assertInvalidOIDString(string, code: .invalidASN1Object)
+        }
+    }
 
-        // Out-of-range arcs per X.690 §8.19.4.
-        XCTAssertNil(ASN1ObjectIdentifier(validating: "3.0"))
-        XCTAssertNil(ASN1ObjectIdentifier(validating: "0.40"))
-        XCTAssertNil(ASN1ObjectIdentifier(validating: "1.40"))
+    func testOIDStringParsingErrors() {
+        for string in ["", "a.2", "1.a", "1..2", "1.2.", "1.2.\(UInt.max)0"] {
+            self.assertInvalidOIDString(string, code: .invalidStringRepresentation)
+        }
+        for string in ["1", "25"] {
+            self.assertInvalidOIDString(string, code: .tooFewOIDComponents)
+        }
+    }
 
-        // Component values that would overflow the encoded first subidentifier.
-        // The failable variant must surface them as `nil`.
-        XCTAssertNil(ASN1ObjectIdentifier(validating: "461168601842738791.0"))
-        XCTAssertNil(ASN1ObjectIdentifier(validating: "2.18446744073709551615"))
+    private func assertInvalidOIDString(_ string: String, code: ASN1Error.ErrorCode) {
+        let substring = "oid:\(string)".dropFirst(4)
+        XCTAssertThrowsError(try ASN1ObjectIdentifier(dotRepresentation: string), string) { error in
+            XCTAssertEqual((error as? ASN1Error)?.code, code, string)
+        }
+        XCTAssertThrowsError(try ASN1ObjectIdentifier(dotRepresentation: substring), string) { error in
+            XCTAssertEqual((error as? ASN1Error)?.code, code, string)
+        }
     }
 
     func testSetOfSingleElement() throws {

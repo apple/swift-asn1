@@ -102,8 +102,7 @@ public struct ASN1ObjectIdentifier: DERImplicitlyTaggable, BERImplicitlyTaggable
             }
         }
 
-        // Now we need to expand the subcomponents out. This means we need to undo the step above. We can do this by
-        // taking the quotient and remainder when dividing by 40.
+        // Expand the first subidentifier back into the first two components.
         var oidComponents = [UInt]()
         oidComponents.reserveCapacity(subcomponents.count + 1)
 
@@ -115,7 +114,9 @@ public struct ASN1ObjectIdentifier: DERImplicitlyTaggable, BERImplicitlyTaggable
             )
         }
 
-        let (firstSubcomponent, secondSubcomponent) = firstEncodedSubcomponent.quotientAndRemainder(dividingBy: 40)
+        // Every value from 80 onwards belongs to arc 2, whose second component can exceed 39.
+        let firstSubcomponent = min(firstEncodedSubcomponent / 40, 2)
+        let secondSubcomponent = firstEncodedSubcomponent - firstSubcomponent * 40
         oidComponents.append(firstSubcomponent)
         oidComponents.append(secondSubcomponent)
         oidComponents.append(contentsOf: subcomponentSlice)
@@ -145,23 +146,52 @@ extension ASN1ObjectIdentifier: Hashable {}
 extension ASN1ObjectIdentifier: Sendable {}
 
 extension ASN1ObjectIdentifier {
-    /// Initializes ``ASN1ObjectIdentifier`` from its OID components
-    /// - Parameter elements: The OID components
+    /// Initializes ``ASN1ObjectIdentifier`` from its OID components.
+    ///
+    /// The first component must be 0, 1, or 2. For 0 and 1, the second component must be less than 40.
+    ///
+    /// - Parameter elements: The OID components.
+    /// - Throws: An ``ASN1Error`` if there are fewer than two components, the components are invalid,
+    ///   or a subidentifier is too large to decode.
     @inlinable
     public init(elements: some Collection<UInt>) throws {
+        try self.init(elements: elements, parse: { $0 })
+    }
+
+    // Parse components on demand so the dotted representation needs no intermediate array of UInts.
+    @inlinable
+    init<Component>(elements: some Collection<Component>, parse: (Component) throws -> UInt) throws {
         var bytes = [UInt8]()
         var iterator = elements.makeIterator()
 
-        guard let firstComponent = iterator.next(), let secondComponent = iterator.next() else {
+        guard let firstComponent = try iterator.next().map(parse),
+            let secondComponent = try iterator.next().map(parse)
+        else {
             throw ASN1Error.tooFewOIDComponents(
                 reason: "Invalid number of OID components: must be at least two!"
             )
         }
 
-        let serializedFirstComponent = (firstComponent * 40) + secondComponent
-        ASN1ObjectIdentifier._writeOIDSubidentifier(serializedFirstComponent, into: &bytes)
+        guard firstComponent <= 2 else {
+            throw ASN1Error.invalidASN1Object(reason: "First OID component must be 0, 1, or 2")
+        }
+        guard firstComponent == 2 || secondComponent < 40 else {
+            throw ASN1Error.invalidASN1Object(reason: "Second OID component must be less than 40 for arcs 0 and 1")
+        }
 
-        while let component = iterator.next() {
+        // UInt(sevenBitBigEndianBytes:) only accepts complete groups of seven bits.
+        // Check the combined subidentifier before adding to avoid overflowing UInt.
+        let maxSubidentifier = UInt.max >> (UInt.bitWidth % 7)
+        let offset = firstComponent * 40
+        guard secondComponent <= maxSubidentifier - offset else {
+            throw ASN1Error.invalidASN1Object(reason: "First OID subidentifier is too large to decode")
+        }
+        ASN1ObjectIdentifier._writeOIDSubidentifier(offset + secondComponent, into: &bytes)
+
+        while let component = try iterator.next().map(parse) {
+            guard component <= maxSubidentifier else {
+                throw ASN1Error.invalidASN1Object(reason: "OID subidentifier is too large to decode")
+            }
             ASN1ObjectIdentifier._writeOIDSubidentifier(component, into: &bytes)
         }
         self.bytes = bytes[...]
@@ -180,68 +210,24 @@ extension ASN1ObjectIdentifier: ExpressibleByStringLiteral {
     /// - Parameter dotRepresentation: The dot represented OID
     @inlinable
     public init(dotRepresentation: Substring) throws {
-        try self.init(dotRepresentation: String(dotRepresentation))
+        let octetArray = dotRepresentation.utf8.split(
+            separator: UInt8(ascii: "."),
+            omittingEmptySubsequences: false
+        )
+
+        try self.init(elements: octetArray) { octet in
+            guard let component = UInt(Substring(octet)) else {
+                throw ASN1Error.invalidStringRepresentation(reason: "Invalid octet in OID")
+            }
+            return component
+        }
     }
 
     /// Initializes an instance from a `String` containing the dot represented OID
     /// - Parameter dotRepresentation: The dot represented OID
     @inlinable
     public init(dotRepresentation: String) throws {
-        guard let oid = Self(validating: dotRepresentation) else {
-            throw ASN1Error.invalidStringRepresentation(reason: "Invalid OID string")
-        }
-        self = oid
-    }
-
-    /// Initializes an instance from a `String` containing the dot represented OID,
-    /// returning `nil` if the string is not a well-formed OID.
-    ///
-    /// This initializer is suitable for parsing OID strings that come from
-    /// untrusted sources. It validates the string syntax and the first two arcs
-    /// against the ASN.1 OID rules from ITU-T X.690 §8.19.4 (first arc in
-    /// `0...2`; second arc less than `40` when the first arc is `0` or `1`)
-    /// and uses overflow-reporting arithmetic when computing the encoded first
-    /// subidentifier. Inputs that violate these rules, or that would cause
-    /// `(firstComponent * 40) + secondComponent` to overflow `UInt`, return
-    /// `nil` rather than terminating the process.
-    ///
-    /// - Parameter dotRepresentation: The dot represented OID.
-    @inlinable
-    public init?(validating dotRepresentation: String) {
-        let octets = dotRepresentation.utf8.split(
-            separator: UInt8(ascii: "."),
-            omittingEmptySubsequences: false
-        )
-
-        var iterator = octets.makeIterator()
-        guard let firstOctet = iterator.next(), let secondOctet = iterator.next() else {
-            return nil
-        }
-        guard let firstComponent = UInt(Substring(firstOctet)),
-            let secondComponent = UInt(Substring(secondOctet))
-        else {
-            return nil
-        }
-
-        // X.690 §8.19.4: first arc must be 0, 1, or 2; when the first arc is
-        // 0 or 1 the second arc must be less than 40.
-        guard firstComponent <= 2 else { return nil }
-        if firstComponent < 2, secondComponent >= 40 { return nil }
-
-        // The validation above bounds `firstComponent * 40` to at most 80, so
-        // the multiplication cannot overflow. The addition can still overflow
-        // when `firstComponent == 2` and `secondComponent` is close to
-        // `UInt.max`, which we surface as `nil` rather than a runtime trap.
-        let (_, overflow) = (firstComponent * 40).addingReportingOverflow(secondComponent)
-        guard !overflow else { return nil }
-
-        var components = [firstComponent, secondComponent]
-        while let octet = iterator.next() {
-            guard let component = UInt(Substring(octet)) else { return nil }
-            components.append(component)
-        }
-
-        try! self.init(elements: components)
+        try self.init(dotRepresentation: Substring(dotRepresentation))
     }
 }
 
